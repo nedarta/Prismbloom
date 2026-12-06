@@ -128,6 +128,19 @@ namespace Prismbloom.Tests
             Object.DestroyImmediate(uiGo);
         }
 
+        [Test]
+        public void ProjectUsesTheNewInputSystem()
+        {
+            var assets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            Assert.IsNotEmpty(assets, "ProjectSettings.asset not found");
+            var so = new UnityEditor.SerializedObject(assets[0]);
+            var prop = so.FindProperty("activeInputHandler");
+            Assert.IsNotNull(prop, "activeInputHandler not found in ProjectSettings");
+            // 0 = old Input Manager, 1 = new Input System, 2 = both.
+            Assert.AreNotEqual(0, prop.intValue,
+                "Active Input Handling is 'Input Manager (Old)': the Input System UI module and touch input receive nothing.");
+        }
+
         private static Transform FindInactiveChild(Transform root, string name)
         {
             foreach (var t in root.GetComponentsInChildren<Transform>(true))

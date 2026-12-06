@@ -63,6 +63,11 @@ spec left room for interpretation.
 
 ## UI and platform
 
+- **Active Input Handling is "Input System Package (New)"** (project setting
+  `activeInputHandler: 1`). With the old Input Manager active, the Input System UI
+  module and touch input silently receive nothing and no button responds.
+  `ProjectSetup` enforces the setting and an EditMode test guards it.
+
 - UI is uGUI built in code at a 1080x1920 reference resolution, portrait only.
 - **Touch targets:** all buttons are at least 150 reference px tall (~50dp at 3x).
   Grid cells are bounded by the board size (an 8x8 isometric board is 16 cells wide

@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -42,7 +44,34 @@ namespace Prismbloom.Tests
 
             var board = Object.FindFirstObjectByType<IsoBoardView>();
             Assert.IsNotNull(board, "Board was not created for level 1");
-            Assert.IsTrue(board.IsSolved == false, "Level 1 should not start solved");
+            Assert.IsFalse(board.IsSolved, "Level 1 should not start solved");
+        }
+
+        [UnityTest]
+        public IEnumerator PointerClickOnPlayOpensLevelSelect()
+        {
+            yield return LoadGame();
+
+            var play = FindButton("PLAY");
+            Assert.IsNotNull(play, "PLAY button not found");
+
+            // The PLAY button must be the topmost clickable element at its own position...
+            var rect = (RectTransform)play.transform;
+            var screenPoint = RectTransformUtility.WorldToScreenPoint(null, rect.position);
+            var data = new PointerEventData(EventSystem.current) { position = screenPoint };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(data, hits);
+            Assert.Greater(hits.Count, 0, "Nothing is clickable at the PLAY button position");
+            Assert.AreEqual(play.gameObject, hits[0].gameObject,
+                "PLAY is not the topmost element at its position, got " + hits[0].gameObject.name);
+
+            // ...and a pointer click delivered there must open the level select.
+            ExecuteEvents.Execute(play.gameObject, data, ExecuteEvents.pointerClickHandler);
+            yield return null;
+
+            var levelSelect = Find("Level Select");
+            Assert.IsNotNull(levelSelect, "Level Select screen not found");
+            Assert.IsTrue(levelSelect.gameObject.activeSelf, "Pointer click on PLAY did not open the Level Select screen");
         }
 
         [UnityTest]

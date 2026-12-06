@@ -39,7 +39,8 @@ in `PlayerPrefs`.
 1. Add this folder as a project in Unity Hub and open it with 6000.0.43f1.
 2. Let Unity import; if the scene or URP settings are ever missing, run
    **Prismbloom → Setup Project** from the menu bar.
-3. Open `Assets/Scenes/Main.unity` and press Play.
+3. Open `Assets/Scenes/Main.unity` and press Play. Play also works from any other
+   scene: `Bootstrap` creates the game automatically when the loaded scene has none.
 
 The scene contains a single `GameApp` object. The camera, board, UI and audio are
 built at runtime, so there are no prefabs to keep in sync.

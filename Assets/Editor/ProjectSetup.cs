@@ -55,6 +55,24 @@ namespace Prismbloom.EditorTools
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
             QualitySettings.vSyncCount = 0;
+
+            EnsureNewInputSystem();
+        }
+
+        /// <summary>
+        /// The game uses the new Input System. With "Input Manager (Old)" active the UI
+        /// module and touch input silently receive nothing, so force the setting.
+        /// </summary>
+        private static void EnsureNewInputSystem()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (assets == null || assets.Length == 0) return;
+            var so = new SerializedObject(assets[0]);
+            var prop = so.FindProperty("activeInputHandler");
+            if (prop == null || prop.intValue == 1 || prop.intValue == 2) return;
+            prop.intValue = 1;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[Prismbloom] Enabled the new Input System (restart the editor if it was open).");
         }
 
         private static void EnsureUrp()
