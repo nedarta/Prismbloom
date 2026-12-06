@@ -14,6 +14,7 @@ namespace Prismbloom.EditorTools
         [MenuItem("Prismbloom/Build Android APK")]
         public static void Build()
         {
+            ConfigureAndroidTools();
             ProjectSetup.Setup();
 
             Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
@@ -31,6 +32,26 @@ namespace Prismbloom.EditorTools
 
             if (summary.result != BuildResult.Succeeded)
                 throw new Exception("Android build failed: " + summary.result + " (" + summary.totalErrors + " errors)");
+        }
+
+        /// <summary>
+        /// Points the Android module at JDK/SDK/NDK installs. The module's own embedded
+        /// copies are preferred; environment variables override them when set.
+        /// </summary>
+        public static void ConfigureAndroidTools()
+        {
+            var player = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer");
+            var jdk = Environment.GetEnvironmentVariable("PRISMBLOOM_JDK");
+            var sdk = Environment.GetEnvironmentVariable("PRISMBLOOM_SDK");
+            var ndk = Environment.GetEnvironmentVariable("PRISMBLOOM_NDK");
+            if (string.IsNullOrEmpty(jdk)) jdk = Path.Combine(player, "OpenJDK");
+            if (string.IsNullOrEmpty(sdk)) sdk = Path.Combine(player, "SDK");
+            if (string.IsNullOrEmpty(ndk)) ndk = Path.Combine(player, "NDK");
+
+            if (Directory.Exists(jdk)) UnityEditor.Android.AndroidExternalToolsSettings.jdkRootPath = jdk;
+            if (Directory.Exists(sdk)) UnityEditor.Android.AndroidExternalToolsSettings.sdkRootPath = sdk;
+            if (Directory.Exists(ndk)) UnityEditor.Android.AndroidExternalToolsSettings.ndkRootPath = ndk;
+            Debug.Log("[Prismbloom] Android tools: jdk=" + jdk + " sdk=" + sdk + " ndk=" + ndk);
         }
     }
 }

@@ -40,3 +40,6 @@ Builds/
 *.aab
 *.keystore
 !Tools/keystore/README.md
+
+# Unity Android build scratch
+/.utmp/

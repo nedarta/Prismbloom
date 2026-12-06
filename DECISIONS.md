@@ -75,6 +75,18 @@ spec left room for interpretation.
 - The Android build targets IL2CPP, ARM64, min API 24 and uses the debug keystore
   (no signing configuration is checked in).
 
+## Build environment notes
+
+- The editor on the build machine was installed without Hub-provided Android
+  sub-modules, so the Android module's embedded JDK/SDK/NDK were provisioned
+  separately. `BuildScript.ConfigureAndroidTools` sets
+  `AndroidExternalToolsSettings` from the module paths, and the environment variables
+  `PRISMBLOOM_JDK`, `PRISMBLOOM_SDK` and `PRISMBLOOM_NDK` override them on other
+  machines. On a normal Unity Hub install with Android Build Support the embedded
+  paths are found automatically.
+- No physical Android device or emulator was attached, so the APK was verified by a
+  successful IL2CPP/ARM64 build rather than by running it on hardware.
+
 ## Testing
 
 - The Unity EditMode tests use NUnit. `Tools/Tests/Prismbloom.Tests.csproj` links the

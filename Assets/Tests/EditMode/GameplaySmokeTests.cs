@@ -1,0 +1,122 @@
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using Prismbloom.Core;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Prismbloom.Tests
+{
+    /// <summary>
+    /// Runs the real board view and app UI in EditMode: builds a level, rotates a mirror,
+    /// solves it and shows every screen. Catches missing art, shader and layout errors
+    /// that the pure logic tests cannot see.
+    /// </summary>
+    public class GameplaySmokeTests
+    {
+        [UnityTest]
+        public IEnumerator BoardViewBuildsRotatesAndSolves()
+        {
+            var art = ArtLibrary.Load();
+            var cameraGo = new GameObject("Test Camera");
+            var camera = cameraGo.AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+
+            var levelJson = Resources.Load<TextAsset>("Levels/level_01");
+            Assert.IsNotNull(levelJson, "level_01.json is missing from Resources");
+            var level = LevelJson.Parse(levelJson.text, 1);
+
+            var boardGo = new GameObject("Board");
+            var board = boardGo.AddComponent<IsoBoardView>();
+            var solved = false;
+            board.Solved += () => solved = true;
+            board.InputEnabled = false;
+            board.Build(level, art, camera);
+            yield return null;
+
+            Assert.IsFalse(board.IsSolved);
+
+            var mirror = level.Tiles[level.Tiles.Count - 1];
+            foreach (var t in level.Tiles)
+                if (t.Type == TileType.Mirror) mirror = t;
+
+            level.RotateTile(mirror.Pos);
+            board.Recompute();
+            yield return null;
+
+            Assert.IsTrue(board.IsSolved, "Level 1 should be solved after rotating its mirror");
+            Assert.IsTrue(solved, "Solved event was not raised");
+
+            board.Celebrate();
+            yield return null;
+
+            Object.DestroyImmediate(boardGo);
+            Object.DestroyImmediate(cameraGo);
+        }
+
+        [UnityTest]
+        public IEnumerator UiBuildsAndShowsEveryScreen()
+        {
+            var art = ArtLibrary.Load();
+            var uiGo = new GameObject("Ui");
+            var ui = uiGo.AddComponent<GameUi>();
+            ui.Build(art);
+            yield return null;
+
+            ui.ShowMainMenu();
+            yield return null;
+            ui.ShowLevelSelect(id => id % 4, id => id <= 3);
+            yield return null;
+            ui.ShowHud("Test Level", 3, 2);
+            yield return null;
+            ui.ShowPause(true);
+            yield return null;
+            ui.ShowWin(3, 2, 2, true);
+            yield return null;
+            ui.SetSound(true);
+            ui.SetSound(false);
+            yield return null;
+
+            Object.DestroyImmediate(uiGo);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryLevelRenders()
+        {
+            var art = ArtLibrary.Load();
+            var cameraGo = new GameObject("Test Camera");
+            var camera = cameraGo.AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+
+            var dir = FindLevelsDirectory();
+            var files = Directory.GetFiles(dir, "level_*.json");
+            Assert.AreEqual(10, files.Length);
+
+            foreach (var file in files)
+            {
+                var level = LevelJson.Parse(File.ReadAllText(file));
+                var boardGo = new GameObject("Board " + level.Name);
+                var board = boardGo.AddComponent<IsoBoardView>();
+                board.InputEnabled = false;
+                board.Build(level, art, camera);
+                yield return null;
+                Object.DestroyImmediate(boardGo);
+            }
+
+            Object.DestroyImmediate(cameraGo);
+        }
+
+        private static string FindLevelsDirectory()
+        {
+            var dir = Directory.GetCurrentDirectory();
+            while (!string.IsNullOrEmpty(dir))
+            {
+                var candidate = Path.Combine(dir, "Assets", "Resources", "Levels");
+                if (Directory.Exists(candidate)) return candidate;
+                dir = Path.GetDirectoryName(dir);
+            }
+            Assert.Fail("Could not locate Assets/Resources/Levels");
+            return null;
+        }
+    }
+}

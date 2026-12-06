@@ -95,7 +95,7 @@ namespace Prismbloom
             renderer.sortingOrder = 500;
 
             ps.Play();
-            Object.Destroy(go, 2.5f);
+            if (Application.isPlaying) Object.Destroy(go, 2.5f);
         }
     }
 }

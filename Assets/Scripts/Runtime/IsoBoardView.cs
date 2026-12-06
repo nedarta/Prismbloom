@@ -204,7 +204,11 @@ namespace Prismbloom
 
         private void RebuildBeams()
         {
-            foreach (var go in _beamObjects) Destroy(go);
+            foreach (var go in _beamObjects)
+            {
+                if (Application.isPlaying) Destroy(go);
+                else DestroyImmediate(go);
+            }
             _beamObjects.Clear();
             _beams.Clear();
 
