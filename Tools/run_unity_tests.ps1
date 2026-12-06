@@ -1,6 +1,8 @@
 param(
     [string]$Unity = $env:UNITY_PATH,
-    [string]$ProjectPath = (Resolve-Path "$PSScriptRoot\..").Path
+    [string]$ProjectPath = (Resolve-Path "$PSScriptRoot\..").Path,
+    [ValidateSet('EditMode', 'PlayMode')]
+    [string]$Platform = 'EditMode'
 )
 
 if (-not $Unity) {
@@ -17,12 +19,12 @@ if (-not $Unity -or -not (Test-Path $Unity)) { throw "Unity.exe not found. Set U
 
 $builds = Join-Path $ProjectPath 'Builds'
 New-Item -ItemType Directory -Force $builds | Out-Null
-$results = Join-Path $builds 'editmode-tests.xml'
-$log = Join-Path $builds 'editmode-tests.log'
+$results = Join-Path $builds "$Platform-tests.xml"
+$log = Join-Path $builds "$Platform-tests.log"
 
 $process = Start-Process -FilePath $Unity -Wait -PassThru -ArgumentList @(
     '-batchmode', '-projectPath', $ProjectPath,
-    '-runTests', '-testPlatform', 'EditMode',
+    '-runTests', '-testPlatform', $Platform,
     '-testResults', $results, '-logFile', $log
 )
 

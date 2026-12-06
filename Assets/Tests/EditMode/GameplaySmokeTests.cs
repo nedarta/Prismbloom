@@ -81,6 +81,61 @@ namespace Prismbloom.Tests
         }
 
         [UnityTest]
+        public IEnumerator PlayButtonOpensLevelSelectAndLevelsAreSelectable()
+        {
+            var art = ArtLibrary.Load();
+            var uiGo = new GameObject("Ui");
+            var ui = uiGo.AddComponent<GameUi>();
+            ui.Build(art);
+            yield return null;
+            ui.ShowMainMenu();
+
+            var buttons = uiGo.GetComponentsInChildren<UnityEngine.UI.Button>(true);
+            UnityEngine.UI.Button play = null;
+            foreach (var b in buttons)
+            {
+                var label = b.GetComponentInChildren<UnityEngine.UI.Text>(true);
+                if (label != null && label.text == "PLAY") play = b;
+            }
+            Assert.IsNotNull(play, "PLAY button not found in the main menu");
+
+            // Wire the handlers the same way GameApp does, then click through.
+            var playPressed = false;
+            ui.PlayPressed += () =>
+            {
+                playPressed = true;
+                ui.ShowLevelSelect(id => 0, id => id <= 3);
+            };
+            play.onClick.Invoke();
+            yield return null;
+
+            Assert.IsTrue(playPressed, "PLAY button did not raise PlayPressed");
+            var levelSelect = FindInactiveChild(uiGo.transform, "Level Select");
+            Assert.IsNotNull(levelSelect, "Level Select screen not found");
+            Assert.IsTrue(levelSelect.gameObject.activeSelf, "PLAY did not open the Level Select screen");
+
+            var selected = 0;
+            ui.LevelSelected += id => selected = id;
+            var levelOne = FindInactiveChild(uiGo.transform, "Level 1");
+            Assert.IsNotNull(levelOne, "Level 1 card not found");
+            var levelButton = levelOne.GetComponent<UnityEngine.UI.Button>();
+            Assert.IsNotNull(levelButton);
+            levelButton.onClick.Invoke();
+            yield return null;
+
+            Assert.AreEqual(1, selected, "Tapping level 1 did not raise LevelSelected(1)");
+
+            Object.DestroyImmediate(uiGo);
+        }
+
+        private static Transform FindInactiveChild(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
+        }
+
+        [UnityTest]
         public IEnumerator EveryLevelRenders()
         {
             var art = ArtLibrary.Load();
