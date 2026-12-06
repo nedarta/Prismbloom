@@ -64,6 +64,11 @@ The APK is written to `Builds/Android/Prismbloom.apk`. The build script configur
 the project first (portrait, IL2CPP, ARM64, min API 24, package id
 `com.prismbloom.game`) and then builds with Unity's debug keystore.
 
+A built copy is checked in at `Release/Prismbloom.apk` (~31 MB, arm64-v8a) for
+convenience; `Builds/` itself is git-ignored. On a machine where the Android
+toolchain lives outside the Unity install, set `PRISMBLOOM_JDK`, `PRISMBLOOM_SDK`
+and `PRISMBLOOM_NDK` before building.
+
 ## Tests
 
 ```powershell

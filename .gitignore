@@ -43,3 +43,8 @@ Builds/
 
 # Unity Android build scratch
 /.utmp/
+
+# Keep the built APK in Release/; ignore Unity side files
+/Release/Prismbloom_BurstDebugInformation_DoNotShip/
+/Release/*.log
+
