@@ -1,0 +1,11 @@
+{
+  "name": "First Light",
+  "width": 5,
+  "height": 5,
+  "parMoves": 1,
+  "tiles": [
+    { "x": 0, "y": 2, "type": "Emitter", "dir": "Right", "color": "R" },
+    { "x": 2, "y": 2, "type": "Mirror", "orientation": 0 },
+    { "x": 2, "y": 0, "type": "Bud", "color": "R" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Splitting Light",
+  "width": 5,
+  "height": 5,
+  "parMoves": 1,
+  "tiles": [
+    { "x": 0, "y": 2, "type": "Emitter", "dir": "Right", "color": "Y" },
+    { "x": 2, "y": 2, "type": "Prism", "orientation": 1 },
+    { "x": 2, "y": 4, "type": "Bud", "color": "R" },
+    { "x": 2, "y": 0, "type": "Bud", "color": "G" }
+  ]
+}

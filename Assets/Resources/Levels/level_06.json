@@ -1,0 +1,13 @@
+{
+  "name": "Prism Path",
+  "width": 6,
+  "height": 6,
+  "parMoves": 2,
+  "tiles": [
+    { "x": 0, "y": 2, "type": "Emitter", "dir": "Right", "color": "W" },
+    { "x": 2, "y": 2, "type": "Prism", "orientation": 1 },
+    { "x": 2, "y": 3, "type": "Mirror", "orientation": 1 },
+    { "x": 5, "y": 3, "type": "Bud", "color": "R" },
+    { "x": 2, "y": 0, "type": "Bud", "color": "C" }
+  ]
+}

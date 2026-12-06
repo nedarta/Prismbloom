@@ -1,0 +1,15 @@
+{
+  "name": "Three Blooms",
+  "width": 7,
+  "height": 7,
+  "parMoves": 3,
+  "tiles": [
+    { "x": 0, "y": 3, "type": "Emitter", "dir": "Right", "color": "W" },
+    { "x": 2, "y": 3, "type": "Prism", "orientation": 1 },
+    { "x": 2, "y": 4, "type": "Mirror", "orientation": 1 },
+    { "x": 2, "y": 1, "type": "Prism", "orientation": 1 },
+    { "x": 5, "y": 4, "type": "Bud", "color": "R" },
+    { "x": 5, "y": 1, "type": "Bud", "color": "G" },
+    { "x": 0, "y": 1, "type": "Bud", "color": "B" }
+  ]
+}

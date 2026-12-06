@@ -1,0 +1,15 @@
+{
+  "name": "Prism and Filter",
+  "width": 7,
+  "height": 7,
+  "parMoves": 3,
+  "tiles": [
+    { "x": 0, "y": 3, "type": "Emitter", "dir": "Right", "color": "W" },
+    { "x": 2, "y": 3, "type": "Prism", "orientation": 1 },
+    { "x": 2, "y": 5, "type": "Mirror", "orientation": 1 },
+    { "x": 2, "y": 1, "type": "Mirror", "orientation": 0 },
+    { "x": 4, "y": 1, "type": "Filter", "color": "G" },
+    { "x": 5, "y": 5, "type": "Bud", "color": "R" },
+    { "x": 5, "y": 1, "type": "Bud", "color": "G" }
+  ]
+}

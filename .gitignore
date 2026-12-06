@@ -1,0 +1,42 @@
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Unity-generated IDE files
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+
+# OS / tools
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Local test/build output
+Tools/**/bin/
+Tools/**/obj/
+Tools/**/TestResults/
+Builds/
+*.apk
+*.aab
+*.keystore
+!Tools/keystore/README.md

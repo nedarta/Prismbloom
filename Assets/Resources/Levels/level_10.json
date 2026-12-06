@@ -1,0 +1,21 @@
+{
+  "name": "Prismbloom",
+  "width": 8,
+  "height": 8,
+  "parMoves": 5,
+  "tiles": [
+    { "x": 0, "y": 3, "type": "Emitter", "dir": "Right", "color": "W" },
+    { "x": 2, "y": 3, "type": "Prism", "orientation": 1 },
+    { "x": 2, "y": 6, "type": "Mirror", "orientation": 1 },
+    { "x": 2, "y": 1, "type": "Mirror", "orientation": 0 },
+    { "x": 4, "y": 1, "type": "Prism", "orientation": 1 },
+    { "x": 4, "y": 4, "type": "Mirror", "orientation": 1 },
+    { "x": 7, "y": 6, "type": "Bud", "color": "R" },
+    { "x": 7, "y": 4, "type": "Bud", "color": "G" },
+    { "x": 4, "y": 0, "type": "Bud", "color": "B" },
+    { "x": 3, "y": 5, "type": "Block" },
+    { "x": 5, "y": 5, "type": "Block" },
+    { "x": 1, "y": 1, "type": "Block" },
+    { "x": 6, "y": 2, "type": "Block" }
+  ]
+}
