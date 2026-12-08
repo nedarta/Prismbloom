@@ -48,3 +48,4 @@ Builds/
 /Release/Prismbloom_BurstDebugInformation_DoNotShip/
 /Release/*.log
 
+.serena/
