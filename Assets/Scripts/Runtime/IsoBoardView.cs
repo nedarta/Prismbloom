@@ -11,12 +11,12 @@ namespace Prismbloom
     /// Draws one level as isometric sprites, animates piece rotations and beams,
     /// and turns taps into rotations. Game rules stay in Prismbloom.Core.
     /// </summary>
-    public sealed class IsoBoardView : MonoBehaviour
+    public sealed class IsoBoardView : MonoBehaviour, IBoardView
     {
         public event Action<GridPos> TileTapped;
         public event Action Solved;
 
-        public bool InputEnabled = true;
+        public bool InputEnabled { get; set; } = true;
 
         private LevelData _level;
         private ArtLibrary _art;
@@ -79,8 +79,8 @@ namespace Prismbloom
             BuildTiles();
             Recompute();
 
-            var ambient = Fx.CreateAmbient(_fxRoot, _art.AdditiveMaterial, Vector3.zero,
-                new Vector2(IsoUtil.BoardWidth(level) + 4f, IsoUtil.BoardHeight(level) + 2f));
+            var ambient = Fx.CreateAmbient(_fxRoot, _art.ParticleMaterial, Vector3.zero,
+                new Vector3(IsoUtil.BoardWidth(level) + 4f, IsoUtil.BoardHeight(level) + 2f, 0.2f));
             ambient.transform.localPosition = new Vector3(0, 1f, 0);
 
             _lastScreenWidth = Screen.width;
@@ -283,7 +283,7 @@ namespace Prismbloom
             foreach (var bud in _result.Buds)
             {
                 if (!bud.Lit) continue;
-                Fx.Celebrate(_fxRoot, _art.AdditiveMaterial, IsoUtil.ToWorld(bud.Pos) + new Vector3(0f, 0.3f, 0f),
+                Fx.Celebrate(_fxRoot, _art.ParticleMaterial, IsoUtil.ToWorld(bud.Pos) + new Vector3(0f, 0.3f, 0f),
                     Palette.Beam(bud.Required));
             }
         }

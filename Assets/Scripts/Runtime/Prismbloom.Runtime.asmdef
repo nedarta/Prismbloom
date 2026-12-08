@@ -5,6 +5,7 @@
         "Prismbloom.Core",
         "Unity.InputSystem",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],

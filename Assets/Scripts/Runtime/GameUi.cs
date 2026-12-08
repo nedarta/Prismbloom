@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -8,8 +10,9 @@ using UnityEngine.UI;
 namespace Prismbloom
 {
     /// <summary>
-    /// All screens are built in code with uGUI. Reference resolution is 1080x1920 and
-    /// every interactive control is at least 150 reference pixels tall (~50dp at 3x).
+    /// All screens are built in code with uGUI + TextMeshPro at a 1080x1920 reference.
+    /// Navigation, events and touch targets are unchanged; the visual language is the
+    /// smooth 3D-era kit (rounded glass panels, pastel accents, fade/slide transitions).
     /// </summary>
     public sealed class GameUi : MonoBehaviour
     {
@@ -23,10 +26,19 @@ namespace Prismbloom
         public event Action SoundPressed;
         public event Action<int> LevelSelected;
 
+        private static readonly Color Cream = Palette.Hex("#FFF6E8");
+        private static readonly Color Muted = Palette.Hex("#B9A6D0");
+        private static readonly Color Coral = Palette.Hex("#F28B82");
+        private static readonly Color Mint = Palette.Hex("#8FD9C4");
+        private static readonly Color Gold = Palette.Hex("#F5D98B");
+        private static readonly Color Pink = Palette.Hex("#FF79D0");
+        private static readonly Color Plum = Palette.Hex("#2A1B3D");
+
         private ArtLibrary _art;
-        private Font _font;
+        private TMP_FontAsset _font;
         private Canvas _canvas;
         private RectTransform _root;
+        private RectTransform _safeRoot;
 
         private GameObject _menuScreen;
         private GameObject _levelScreen;
@@ -34,23 +46,24 @@ namespace Prismbloom
         private GameObject _pauseScreen;
         private GameObject _winScreen;
 
-        private Text _hudTitle;
-        private Text _hudMoves;
-        private Text _hudPar;
-        private Text _winMoves;
+        private TextMeshProUGUI _hudTitle;
+        private TextMeshProUGUI _hudMoves;
+        private TextMeshProUGUI _hudPar;
+        private TextMeshProUGUI _winMoves;
         private Button _nextButton;
         private readonly Image[] _winStars = new Image[3];
         private readonly List<Image> _soundIcons = new List<Image>();
 
         private readonly List<Button> _levelButtons = new List<Button>();
-        private readonly List<Text> _levelLabels = new List<Text>();
+        private readonly List<TextMeshProUGUI> _levelLabels = new List<TextMeshProUGUI>();
         private readonly List<Image[]> _levelStars = new List<Image[]>();
 
         public void Build(ArtLibrary art)
         {
             _art = art;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Font.CreateDynamicFontFromOSFont("Arial", 32);
+            _font = TMP_Settings.defaultFontAsset;
+            if (_font == null)
+                _font = TMP_FontAsset.CreateFontAsset(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
             CreateCanvas();
             CreateEventSystem();
@@ -63,10 +76,7 @@ namespace Prismbloom
 
         // ------------------------------------------------------------ public API
 
-        public void ShowMainMenu()
-        {
-            SetScreens(_menuScreen);
-        }
+        public void ShowMainMenu() => ShowScreen(_menuScreen);
 
         public void ShowLevelSelect(Func<int, int> starsOf, Func<int, bool> unlockedOf)
         {
@@ -77,21 +87,21 @@ namespace Prismbloom
                 var stars = starsOf(id);
                 _levelButtons[i].interactable = unlocked;
                 _levelLabels[i].text = unlocked ? id.ToString("00") : "LOCKED";
-                _levelLabels[i].color = unlocked ? Palette.Cream : Palette.Alpha(Palette.Lilac, 0.8f);
+                _levelLabels[i].color = unlocked ? Cream : Palette.Alpha(Muted, 0.7f);
                 var images = _levelStars[i];
                 for (var s = 0; s < images.Length; s++)
                 {
-                    images[s].sprite = _art.Get(s < stars ? "star_full" : "star_empty");
-                    images[s].color = unlocked ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.6f);
+                    images[s].sprite = _art.Get(s < stars ? "ui3_star_full" : "ui3_star_empty");
+                    images[s].color = unlocked ? Color.white : new Color(0.6f, 0.6f, 0.65f, 0.7f);
                 }
-                _levelButtons[i].image.color = unlocked ? Color.white : new Color(0.6f, 0.6f, 0.7f, 0.7f);
+                _levelButtons[i].image.color = unlocked ? Color.white : new Color(0.75f, 0.72f, 0.8f, 0.7f);
             }
-            SetScreens(_levelScreen);
+            ShowScreen(_levelScreen);
         }
 
         public void ShowHud(string levelName, int moves, int par)
         {
-            SetScreens(_hudScreen);
+            ShowScreen(_hudScreen);
             _pauseScreen.SetActive(false);
             _winScreen.SetActive(false);
             _hudTitle.text = levelName.ToUpperInvariant();
@@ -107,6 +117,7 @@ namespace Prismbloom
         public void ShowPause(bool show)
         {
             _pauseScreen.SetActive(show);
+            if (show) FadeIn(_pauseScreen.GetComponent<CanvasGroup>());
         }
 
         public void ShowWin(int stars, int moves, int par, bool hasNext)
@@ -115,18 +126,19 @@ namespace Prismbloom
             _nextButton.gameObject.SetActive(hasNext);
             _winMoves.text = "MOVES " + moves + "   ·   PAR " + par;
             for (var i = 0; i < _winStars.Length; i++)
-                _winStars[i].sprite = _art.Get(i < stars ? "star_full" : "star_empty");
+            {
+                _winStars[i].sprite = _art.Get(i < stars ? "ui3_star_full" : "ui3_star_empty");
+                _winStars[i].color = i < stars ? Color.white : new Color(0.6f, 0.55f, 0.65f, 0.6f);
+            }
+            FadeIn(_winScreen.GetComponent<CanvasGroup>());
         }
 
-        public void HideWin()
-        {
-            _winScreen.SetActive(false);
-        }
+        public void HideWin() => _winScreen.SetActive(false);
 
         public void SetSound(bool muted)
         {
             foreach (var icon in _soundIcons)
-                icon.sprite = _art.Get(muted ? "icon_sound_off" : "icon_sound_on");
+                icon.sprite = _art.Get(muted ? "ui3_icon_sound_off" : "ui3_icon_sound_on");
         }
 
         // ------------------------------------------------------------ construction
@@ -144,35 +156,39 @@ namespace Prismbloom
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0f;
             _root = (RectTransform)go.transform;
+
+            // Safe-area aware content root (notches, rounded corners, gesture bars).
+            var safe = NewRect("Safe Area", _root);
+            Stretch(safe);
+            safe.gameObject.AddComponent<SafeAreaFitter>();
+            _safeRoot = safe;
         }
 
         private void CreateEventSystem()
         {
             if (EventSystem.current != null) return;
             var go = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            var module = go.GetComponent<InputSystemUIInputModule>();
-            module.AssignDefaultActions();
+            go.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
 
         private void BuildMenu()
         {
-            var screen = Screen("Main Menu");
-            _menuScreen = screen.gameObject;
+            var screen = Screen("Main Menu", out _menuScreen);
 
-            var glow = NewImage(screen, "glow_soft", Palette.Alpha(Palette.Pink, 0.25f));
-            Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 280), new Vector2(900, 900));
+            var glow = NewImage(screen, "ui3_glow", Palette.Alpha(Pink, 0.35f));
+            Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1200, 1200));
 
-            var title = Label(screen, "PRISMBLOOM", 132, Palette.Cream);
-            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -300), new Vector2(1000, 180));
-            AddOutline(title, Palette.Pink, 3f);
+            var title = Label(screen, "PRISMBLOOM", 128, Cream, TextAlignmentOptions.Center);
+            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -320), new Vector2(1040, 170));
+            AddShadow(title, Palette.Alpha(Pink, 0.55f), new Vector2(4, -6));
 
-            var subtitle = Label(screen, "A LIGHT-BENDING BLOOM", 38, Palette.Alpha(Palette.Cyan, 0.9f));
-            Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -450), new Vector2(900, 60));
+            var subtitle = Label(screen, "A LIGHT-BENDING BLOOM", 36, Palette.Alpha(Mint, 0.95f));
+            Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -470), new Vector2(900, 60));
 
-            var play = MakeButton(screen, "PLAY", new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(620, 160), () => PlayPressed?.Invoke());
-            AddOutline(play.GetComponentInChildren<Text>(), Palette.Ink, 2f);
+            MakeButton(screen, "PLAY", "ui3_button", new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(620, 150),
+                () => PlayPressed?.Invoke(), 52);
 
-            var hint = Label(screen, "ROTATE MIRRORS AND PRISMS · LIGHT EVERY BUD", 28, Palette.Alpha(Palette.Lilac, 0.9f));
+            var hint = Label(screen, "ROTATE MIRRORS AND PRISMS · LIGHT EVERY BUD", 26, Palette.Alpha(Muted, 0.9f));
             Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 130), new Vector2(1000, 50));
 
             SoundButton(screen, new Vector2(1f, 1f), new Vector2(-90, -90));
@@ -180,37 +196,38 @@ namespace Prismbloom
 
         private void BuildLevelSelect()
         {
-            var screen = Screen("Level Select");
-            _levelScreen = screen.gameObject;
+            var screen = Screen("Level Select", out _levelScreen);
 
-            var header = Label(screen, "CHOOSE A BLOOM", 68, Palette.Cream);
-            Place(header.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -170), new Vector2(900, 90));
-            AddOutline(header, Palette.Pink, 2f);
+            var header = Label(screen, "CHOOSE A BLOOM", 64, Cream);
+            Place(header.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -190), new Vector2(900, 90));
+            AddShadow(header, Palette.Alpha(Pink, 0.5f), new Vector2(3, -4));
 
-            var back = MakeIconButton(screen, "icon_back", new Vector2(0f, 1f), new Vector2(110, -110), new Vector2(150, 150), () => BackPressed?.Invoke());
+            MakeIconButton(screen, "ui3_icon_back", new Vector2(0f, 1f), new Vector2(100, -110), new Vector2(130, 130),
+                () => BackPressed?.Invoke());
 
             for (var i = 0; i < 10; i++)
             {
                 var col = i % 2;
                 var row = i / 2;
-                var pos = new Vector2(col == 0 ? -245 : 245, -430 - row * 235);
-                var card = Panel(screen, "Level " + (i + 1), "ui_panel_light", Color.white);
-                Place(card, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), pos, new Vector2(450, 205));
+                var pos = new Vector2(col == 0 ? -245 : 245, -450 - row * 250);
+                var card = Panel(screen, "Level " + (i + 1), "ui3_card", Color.white);
+                Place(card, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), pos, new Vector2(450, 215));
                 var button = card.gameObject.AddComponent<Button>();
                 button.targetGraphic = card.GetComponent<Image>();
+                button.transition = Selectable.Transition.ColorTint;
                 var id = i + 1;
                 button.onClick.AddListener(() => LevelSelected?.Invoke(id));
                 _levelButtons.Add(button);
 
-                var label = Label(card, id.ToString("00"), 66, Palette.Cream);
-                Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -34), new Vector2(300, 80));
+                var label = Label(card, id.ToString("00"), 62, Cream);
+                Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(300, 80));
                 _levelLabels.Add(label);
 
                 var stars = new Image[3];
                 for (var s = 0; s < 3; s++)
                 {
-                    var star = NewImage(card, "star_empty", Color.white);
-                    Place(star.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((s - 1) * 52, 34), new Vector2(42, 42));
+                    var star = NewImage(card, "ui3_star_empty", Color.white);
+                    Place(star.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((s - 1) * 56, 34), new Vector2(44, 44));
                     stars[s] = star;
                 }
                 _levelStars.Add(stars);
@@ -219,91 +236,96 @@ namespace Prismbloom
 
         private void BuildHud()
         {
-            var screen = Screen("HUD");
-            _hudScreen = screen.gameObject;
+            var screen = Screen("HUD", out _hudScreen);
 
-            var top = Panel(screen, "Top Bar", "ui_panel", new Color(1f, 1f, 1f, 0.92f));
+            var top = Panel(screen, "Top Bar", "ui3_panel", Color.white);
             top.anchorMin = new Vector2(0f, 1f);
             top.anchorMax = new Vector2(1f, 1f);
             top.pivot = new Vector2(0.5f, 1f);
-            top.anchoredPosition = Vector2.zero;
-            top.sizeDelta = new Vector2(0, 190);
+            top.anchoredPosition = new Vector2(0, -28);
+            top.sizeDelta = new Vector2(-48, 180);
 
-            _hudTitle = Label(top, "LEVEL", 46, Palette.Cream, TextAnchor.MiddleLeft);
-            Place(_hudTitle.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(36, 20), new Vector2(500, 60));
+            _hudTitle = Label(top, "LEVEL", 40, Cream, TextAlignmentOptions.Left);
+            Place(_hudTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(46, -30), new Vector2(560, 60));
 
-            _hudMoves = Label(top, "MOVES 0", 46, Palette.Gold, TextAnchor.MiddleLeft);
-            Place(_hudMoves.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(36, -34), new Vector2(300, 60));
+            _hudMoves = Label(top, "MOVES 0", 42, Gold, TextAlignmentOptions.Left);
+            Place(_hudMoves.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(46, 30), new Vector2(300, 60));
 
-            _hudPar = Label(top, "PAR 0", 36, Palette.Alpha(Palette.Lilac, 0.95f), TextAnchor.MiddleLeft);
-            Place(_hudPar.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(300, -34), new Vector2(240, 60));
+            _hudPar = Label(top, "PAR 0", 30, Muted, TextAlignmentOptions.Left);
+            Place(_hudPar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(320, 32), new Vector2(220, 56));
 
-            MakeIconButton(top, "icon_reset", new Vector2(1f, 0.5f), new Vector2(-300, 0), new Vector2(130, 130), () => RestartPressed?.Invoke());
-            MakeIconButton(top, "icon_pause", new Vector2(1f, 0.5f), new Vector2(-150, 0), new Vector2(130, 130), () => ResumePressed?.Invoke());
+            MakeIconButton(top, "ui3_icon_reset", new Vector2(1f, 0.5f), new Vector2(-270, 0), new Vector2(116, 116),
+                () => RestartPressed?.Invoke());
+            MakeIconButton(top, "ui3_icon_pause", new Vector2(1f, 0.5f), new Vector2(-140, 0), new Vector2(116, 116),
+                () => ResumePressed?.Invoke());
 
-            var bottom = Panel(screen, "Hint Bar", "ui_panel", new Color(1f, 1f, 1f, 0.8f));
-            bottom.anchorMin = new Vector2(0f, 0f);
-            bottom.anchorMax = new Vector2(1f, 0f);
-            bottom.pivot = new Vector2(0.5f, 0f);
-            bottom.anchoredPosition = Vector2.zero;
-            bottom.sizeDelta = new Vector2(0, 110);
+            var hintBar = Panel(screen, "Hint Bar", "ui3_panel_soft", Color.white);
+            hintBar.anchorMin = new Vector2(0f, 0f);
+            hintBar.anchorMax = new Vector2(1f, 0f);
+            hintBar.pivot = new Vector2(0.5f, 0f);
+            hintBar.anchoredPosition = new Vector2(0, 40);
+            hintBar.sizeDelta = new Vector2(-64, 96);
 
-            var hint = Label(bottom, "TAP A MIRROR OR PRISM TO ROTATE IT", 30, Palette.Alpha(Palette.Lilac, 0.95f));
+            var hint = Label(hintBar, "TAP A MIRROR OR PRISM TO ROTATE IT", 26, Palette.Alpha(Muted, 0.95f));
             Stretch(hint.rectTransform);
         }
 
         private void BuildPause()
         {
-            var overlay = Overlay("Pause");
-            _pauseScreen = overlay.gameObject;
+            var overlay = Overlay("Pause", out _pauseScreen);
 
-            var panel = Panel(overlay, "Pause Panel", "ui_panel", Color.white);
-            Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 780));
+            var panel = Panel(overlay, "Pause Panel", "ui3_panel", Color.white);
+            Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 780));
 
-            var title = Label(panel, "PAUSED", 80, Palette.Cream);
-            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -110), new Vector2(700, 100));
-            AddOutline(title, Palette.Pink, 2f);
+            var title = Label(panel, "PAUSED", 76, Cream);
+            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -120), new Vector2(680, 100));
+            AddShadow(title, Palette.Alpha(Pink, 0.5f), new Vector2(3, -4));
 
-            MakeButton(panel, "RESUME", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(580, 130), () => ResumePressed?.Invoke());
-            MakeButton(panel, "RESTART", new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(580, 130), () => RestartPressed?.Invoke());
-            MakeButton(panel, "LEVELS", new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Vector2(580, 130), () => MenuPressed?.Invoke());
+            MakeButton(panel, "RESUME", "ui3_button_mint", new Vector2(0.5f, 0.5f), new Vector2(0, 140), new Vector2(560, 120),
+                () => ResumePressed?.Invoke());
+            MakeButton(panel, "RESTART", "ui3_button_ghost", new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(560, 120),
+                () => RestartPressed?.Invoke());
+            MakeButton(panel, "LEVELS", "ui3_button_ghost", new Vector2(0.5f, 0.5f), new Vector2(0, -140), new Vector2(560, 120),
+                () => MenuPressed?.Invoke());
 
-            SoundButton(panel, new Vector2(0.5f, 0f), new Vector2(0, 90));
+            SoundButton(panel, new Vector2(0.5f, 0f), new Vector2(0, 82));
             _pauseScreen.SetActive(false);
         }
 
         private void BuildWin()
         {
-            var overlay = Overlay("Win");
-            _winScreen = overlay.gameObject;
+            var overlay = Overlay("Win", out _winScreen);
 
-            var panel = Panel(overlay, "Win Panel", "ui_panel_light", Color.white);
-            Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, 880));
+            var panel = Panel(overlay, "Win Panel", "ui3_panel", Color.white);
+            Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(790, 860));
 
-            var title = Label(panel, "BLOOM!", 100, Palette.Cream);
-            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -120), new Vector2(760, 120));
-            AddOutline(title, Palette.Pink, 3f);
+            var title = Label(panel, "BLOOM!", 92, Cream);
+            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -120), new Vector2(740, 120));
+            AddShadow(title, Palette.Alpha(Pink, 0.6f), new Vector2(4, -5));
 
             for (var i = 0; i < 3; i++)
             {
-                var star = NewImage(panel, "star_empty", Color.white);
-                Place(star.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((i - 1) * 150, -270), new Vector2(120, 120));
+                var star = NewImage(panel, "ui3_star_empty", Color.white);
+                Place(star.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((i - 1) * 150, -260), new Vector2(110, 110));
                 _winStars[i] = star;
             }
 
-            _winMoves = Label(panel, "MOVES 0   ·   PAR 0", 40, Palette.Alpha(Palette.Cyan, 0.95f));
-            Place(_winMoves.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -390), new Vector2(700, 60));
+            _winMoves = Label(panel, "MOVES 0   ·   PAR 0", 32, Palette.Alpha(Mint, 0.95f));
+            Place(_winMoves.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -370), new Vector2(700, 60));
 
-            _nextButton = MakeButton(panel, "NEXT", new Vector2(0.5f, 0.5f), new Vector2(0, 90), new Vector2(580, 130), () => NextPressed?.Invoke());
-            MakeButton(panel, "REPLAY", new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(580, 130), () => ReplayPressed?.Invoke());
-            MakeButton(panel, "LEVELS", new Vector2(0.5f, 0.5f), new Vector2(0, -210), new Vector2(580, 130), () => MenuPressed?.Invoke());
+            _nextButton = MakeButton(panel, "NEXT", "ui3_button_mint", new Vector2(0.5f, 0.5f), new Vector2(0, 70), new Vector2(560, 120),
+                () => NextPressed?.Invoke());
+            MakeButton(panel, "REPLAY", "ui3_button_ghost", new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(560, 120),
+                () => ReplayPressed?.Invoke());
+            MakeButton(panel, "LEVELS", "ui3_button_ghost", new Vector2(0.5f, 0.5f), new Vector2(0, -210), new Vector2(560, 120),
+                () => MenuPressed?.Invoke());
 
             _winScreen.SetActive(false);
         }
 
-        // ------------------------------------------------------------ helpers
+        // ------------------------------------------------------------ transitions
 
-        private void SetScreens(GameObject active)
+        private void ShowScreen(GameObject active)
         {
             _menuScreen.SetActive(active == _menuScreen);
             _levelScreen.SetActive(active == _levelScreen);
@@ -313,20 +335,61 @@ namespace Prismbloom
                 _pauseScreen.SetActive(false);
                 _winScreen.SetActive(false);
             }
+            FadeIn(active.GetComponent<CanvasGroup>());
         }
 
-        private RectTransform Screen(string name)
+        private void FadeIn(CanvasGroup group)
         {
-            var rt = NewRect(name, _root);
+            if (group == null) return;
+            if (!Application.isPlaying)
+            {
+                group.alpha = 1f;
+                return;
+            }
+            StopCoroutineIfRunning(group);
+            StartCoroutine(FadeRoutine(group));
+        }
+
+        private readonly Dictionary<CanvasGroup, Coroutine> _fades = new Dictionary<CanvasGroup, Coroutine>();
+
+        private void StopCoroutineIfRunning(CanvasGroup group)
+        {
+            Coroutine running;
+            if (_fades.TryGetValue(group, out running) && running != null) StopCoroutine(running);
+            _fades[group] = null;
+        }
+
+        private IEnumerator FadeRoutine(CanvasGroup group)
+        {
+            group.alpha = 0f;
+            var t = 0f;
+            const float duration = 0.22f;
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                group.alpha = Mathf.SmoothStep(0f, 1f, t / duration);
+                yield return null;
+            }
+            group.alpha = 1f;
+            _fades[group] = null;
+        }
+
+        // ------------------------------------------------------------ helpers
+
+        private RectTransform Screen(string name, out GameObject screen)
+        {
+            var rt = NewRect(name, _safeRoot);
             Stretch(rt);
+            rt.gameObject.AddComponent<CanvasGroup>();
+            screen = rt.gameObject;
             return rt;
         }
 
-        private RectTransform Overlay(string name)
+        private RectTransform Overlay(string name, out GameObject screen)
         {
-            var rt = Screen(name);
+            var rt = Screen(name, out screen);
             var img = rt.gameObject.AddComponent<Image>();
-            img.color = new Color(0.03f, 0.01f, 0.08f, 0.75f);
+            img.color = new Color(0.03f, 0.01f, 0.08f, 0.78f);
             img.raycastTarget = true;
             return rt;
         }
@@ -365,17 +428,18 @@ namespace Prismbloom
             return rt;
         }
 
-        private Text Label(Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
+        private TextMeshProUGUI Label(Transform parent, string text, float size, Color color,
+            TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
             var rt = NewRect("Label", parent);
-            var label = rt.gameObject.AddComponent<Text>();
+            var label = rt.gameObject.AddComponent<TextMeshProUGUI>();
             label.font = _font;
             label.fontSize = size;
             label.color = color;
-            label.alignment = anchor;
+            label.alignment = align;
             label.text = text;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Overflow;
             label.raycastTarget = false;
             return label;
         }
@@ -391,48 +455,50 @@ namespace Prismbloom
             return img;
         }
 
-        private Button MakeButton(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick)
+        private Button MakeButton(Transform parent, string label, string art, Vector2 anchor, Vector2 pos,
+            Vector2 size, Action onClick, float fontSize = 44)
         {
-            var rt = Panel(parent, "Button " + label, "ui_button", Color.white);
+            var rt = Panel(parent, "Button " + label, art, Color.white);
             Place(rt, anchor, anchor, pos, size);
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = rt.GetComponent<Image>();
+            button.transition = Selectable.Transition.ColorTint;
             button.onClick.AddListener(() => onClick());
-            var text = Label(rt, label, 54, Palette.Cream);
+            var text = Label(rt, label, fontSize, Cream);
             Stretch(text.rectTransform);
             return button;
         }
 
         private Button MakeIconButton(Transform parent, string icon, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick)
         {
-            var rt = Panel(parent, "Icon " + icon, "ui_button", Color.white);
+            var rt = Panel(parent, "Icon " + icon, "ui3_button_ghost", Color.white);
             Place(rt, anchor, anchor, pos, size);
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = rt.GetComponent<Image>();
             button.onClick.AddListener(() => onClick());
-            var img = NewImage(rt, icon, Palette.Cream);
-            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size.x * 0.55f, size.y * 0.55f));
+            var img = NewImage(rt, icon, Cream);
+            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size.x * 0.5f, size.y * 0.5f));
             return button;
         }
 
         private void SoundButton(Transform parent, Vector2 anchor, Vector2 pos)
         {
-            var rt = Panel(parent, "Sound", "ui_button", Color.white);
-            Place(rt, anchor, anchor, pos, new Vector2(130, 130));
+            var rt = Panel(parent, "Sound", "ui3_button_ghost", Color.white);
+            Place(rt, anchor, anchor, pos, new Vector2(120, 120));
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = rt.GetComponent<Image>();
             button.onClick.AddListener(() => SoundPressed?.Invoke());
-            var img = NewImage(rt, "icon_sound_on", Palette.Cream);
-            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 80));
+            var img = NewImage(rt, "ui3_icon_sound_on", Cream);
+            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60, 60));
             _soundIcons.Add(img);
         }
 
-        private static void AddOutline(Text text, Color color, float distance)
+        private static void AddShadow(TextMeshProUGUI text, Color color, Vector2 distance)
         {
             if (text == null) return;
-            var outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = color;
-            outline.effectDistance = new Vector2(distance, -distance);
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = color;
+            shadow.effectDistance = distance;
         }
     }
 }

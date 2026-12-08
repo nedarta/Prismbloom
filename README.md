@@ -1,12 +1,17 @@
 # Prismbloom
 
-A minimal isometric pixel-art light puzzle for Android, made with Unity 6 (2D URP)
-and the new Input System. Rotate mirrors and prisms to bend coloured beams into
-crystal buds and make every bud bloom.
+A minimal isometric light puzzle for Android, made with Unity 6 (URP) and the new
+Input System. Rotate mirrors and prisms to bend coloured beams into crystal buds and
+make every bud bloom.
+
+The presentation is now a stylized 3D board - soft pastel low-poly pieces, one warm
+key light with shadows, additive beam ribbons and a gradient sky - while the rules
+remain the pure-C# solver from the original 2D game. The legacy pixel-art 2D view is
+kept in the project for reference.
 
 ![Unity](https://img.shields.io/badge/Unity-6000.0.43f1-222?logo=unity)
 ![Platform](https://img.shields.io/badge/platform-Android-3ddc84?logo=android)
-![Tests](https://img.shields.io/badge/tests-25%20passing-7dffb2)
+![Tests](https://img.shields.io/badge/tests-30%20EditMode%20%C2%B7%205%20PlayMode%20%C2%B7%2025%20dotnet-7dffb2)
 
 ## Rules
 
@@ -93,16 +98,20 @@ Inside Unity use **Window → General → Test Runner → EditMode** (or
 
 ## Art
 
-All sprites are generated from a fixed palette by
-`Tools/ArtGen/generate_art.py` (Python/Pillow) into `Assets/Resources/Art`:
+Nothing is downloaded. All assets are generated from code:
 
 ```powershell
-python Tools/ArtGen/generate_art.py
+python Tools/ArtGen/generate_art.py   # legacy pixel-art tiles, sky, FX
+python Tools/ArtGen/generate_ui3.py   # modern 9-slice UI kit, icons, stars
 ```
 
-Textures import with point filtering, no compression and no mipmaps (see
-`Assets/Editor/TextureImportSettings.cs`). The sky is a posterized 6-band dithered
-ramp; beams are additive sprites with a soft cross-section and pulsing alpha.
+The 3D pieces are procedural meshes built at runtime by
+`Assets/Scripts/Runtime/MeshFactory.cs` (bevelled slabs, cylinders, prisms,
+crystals, tori, cones) with URP Lit materials from
+`MaterialLibrary3D.cs`. Blender 4.4 is available on the build machine but is not
+needed: primitives and procedural geometry are more reproducible for this shape
+set. Textures import with point filtering, no compression and no mipmaps (see
+`Assets/Editor/TextureImportSettings.cs`).
 
 ## Project structure
 
@@ -116,12 +125,15 @@ Assets/
   Scenes/Main.unity  One scene with GameApp
   Scripts/
     Core/            Pure C# rules: BeamSolver, LevelData, JSON, BFS solver
-    Runtime/         Board view, isometric projection, UI, audio, saving
-  Tests/EditMode/    NUnit tests (also run under dotnet)
+    Runtime/         3D board (BoardView3D, MeshFactory, MaterialLibrary3D),
+                     legacy 2D view, UI, audio, saving
+  Tests/EditMode/    NUnit tests (logic + UI/board smoke tests)
+  Tests/PlayMode/    Runs the real game, captures screenshots and metrics
 Packages/            Unity package manifest
-ProjectSettings/     Unity version
+ProjectSettings/     Unity settings (URP Forward renderer configured by ProjectSetup)
+docs/                Visual audit, proposal, screenshots, performance metrics
 Tools/
-  ArtGen/            Python/Pillow art generator
+  ArtGen/            Python/Pillow art and UI generators
   Tests/             Standalone NUnit project linking the same sources
   LevelCheck/        Level authoring + solvability CLI
   build_android.ps1
@@ -158,28 +170,37 @@ It prints the board, the optimal solution and whether par matches.
 
 ## Performance
 
-The game is designed for a stable 60 FPS on mid-range Android hardware:
+Designed for a stable 60 FPS on mid-range Android hardware. Measured in the Unity
+Editor on the largest level (8x8, `docs/performance/editor-metrics.md`):
 
-- a level is at most ~64 floor sprites plus a handful of pieces and beam segments;
-- all sprites share two materials, and beam glow is a single additive draw each;
-- no real-time lights, no post-processing, no per-frame allocations in the board
-  logic (beams are rebuilt only after a rotation);
-- `Application.targetFrameRate = 60`, vSync off, portrait only.
+| Metric | Value |
+| --- | --- |
+| Frame time (median) | 16.67 ms (editor frame cap) |
+| Triangles | 4,730 |
+| Mesh renderers | 116 |
+| Unique shared materials | 26 |
+| Real-time lights / shadow maps | 0 (custom SoftLit shader + blob shadows) |
+| MSAA / HDR / post-processing | Off |
 
-On-device profiling was not possible in the build environment used to create this
-project (no Android device/emulator attached), so the 60 FPS claim is based on the
-design above rather than a captured profile. Use the Unity Profiler on a device to
-verify before shipping.
+No per-frame allocations in the board logic (beams are rebuilt only after a
+rotation), `Application.targetFrameRate = 60`, vSync off, portrait only.
+
+**On-device profiling was not possible in this environment** (no Android device or
+emulator attached), so these are Editor metrics plus resolution-independent
+geometry counts. The APK builds and targets ARM64; use the Unity Profiler on a
+device to confirm GPU cost before shipping.
 
 ## Known limitations
 
 - Grid cells on the largest 8x8 levels are smaller than the recommended 48dp touch
   target (an isometric 8x8 board is 16 cells wide). All UI buttons are at least
   ~50dp. Only mirrors and prisms are tappable.
+- The 3D interface has been verified by automated tests and code review, but not
+  visually on a physical Android device; UI screenshots in batch mode are limited
+  by the editor's fixed 640x480 game view.
 - The APK is signed with Unity's debug keystore; configure a release keystore before
   publishing.
 - No undo, hints or level editor yet.
-- UI text uses Unity's built-in font rather than a custom pixel font.
 - The "bloom" is additive sprite glow plus particles, not a post-processing pass.
 - No localization.
 
@@ -188,9 +209,10 @@ verify before shipping.
 - Undo and a hint button powered by the BFS solver.
 - More mechanics: one-way gates, colour-sensitive mirrors, moving emitters.
 - A daily puzzle seeded from the date.
-- Custom pixel font and a post-process bloom toggle.
+- Post-process bloom toggle and a custom typeface.
 - In-game level editor sharing the JSON format.
 - Gamepad/desktop input and localization.
+- Remove the legacy 2D view once the 3D presentation is approved on device.
 
 ## Credits
 

@@ -42,7 +42,7 @@ namespace Prismbloom.Tests
             Assert.IsNotNull(hud, "HUD not found");
             Assert.IsTrue(hud.gameObject.activeSelf, "Selecting level 1 did not open the HUD");
 
-            var board = Object.FindFirstObjectByType<IsoBoardView>();
+            var board = Object.FindFirstObjectByType<BoardView3D>();
             Assert.IsNotNull(board, "Board was not created for level 1");
             Assert.IsFalse(board.IsSolved, "Level 1 should not start solved");
         }
@@ -111,7 +111,7 @@ namespace Prismbloom.Tests
         {
             foreach (var b in Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                var text = b.GetComponentInChildren<Text>(true);
+                var text = b.GetComponentInChildren<TMPro.TMP_Text>(true);
                 if (text != null && text.text == label) return b;
             }
             return null;

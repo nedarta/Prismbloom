@@ -5,7 +5,7 @@ namespace Prismbloom
     /// <summary>Small procedural particle effects: ambient dust and bud celebrations.</summary>
     public static class Fx
     {
-        public static ParticleSystem CreateAmbient(Transform parent, Material material, Vector3 center, Vector2 size)
+        public static ParticleSystem CreateAmbient(Transform parent, Material material, Vector3 center, Vector3 size)
         {
             var go = new GameObject("Ambient Dust");
             go.transform.SetParent(parent, false);
@@ -27,7 +27,7 @@ namespace Prismbloom
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(size.x, size.y, 0.2f);
+            shape.scale = size;
 
             var colorOverLifetime = ps.colorOverLifetime;
             colorOverLifetime.enabled = true;

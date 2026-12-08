@@ -25,6 +25,7 @@ namespace Prismbloom.EditorTools
         {
             ConfigurePlayerSettings();
             EnsureUrp();
+            EnsureRuntimeMaterialTemplates();
             EnsureScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -80,6 +81,11 @@ namespace Prismbloom.EditorTools
             if (!AssetDatabase.IsValidFolder(SettingsDir))
                 AssetDatabase.CreateFolder("Assets", "Settings");
 
+            // The 3D board renders through URP's 2D renderer with a custom SoftLit
+            // shader. URP's Forward renderer would drag in the Lit mega-shader
+            // (589,824 Android variants, hours of shader compilation) for no visual
+            // gain at this scale. Renderer2D handles sprites, our meshes (Universal2D
+            // pass) and the additive beams in one pipeline.
             var renderer = AssetDatabase.LoadAssetAtPath<Renderer2DData>(RendererPath);
             if (renderer == null)
             {
@@ -94,8 +100,45 @@ namespace Prismbloom.EditorTools
                 AssetDatabase.CreateAsset(pipeline, PipelinePath);
             }
 
+            pipeline.supportsHDR = false;
+            pipeline.msaaSampleCount = 1;
+            pipeline.renderScale = 1f;
+            pipeline.supportsCameraDepthTexture = false;
+            pipeline.supportsCameraOpaqueTexture = false;
+            EditorUtility.SetDirty(pipeline);
+
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+            QualitySettings.antiAliasing = 0;
+        }
+
+        /// <summary>
+        /// Materials are created at runtime, so the shaders must survive the build.
+        /// Instead of always-including URP's mega shaders (which explodes into
+        /// hundreds of thousands of shader variants), keep one simple material of
+        /// each kind in Resources. Only the variants those materials use are built.
+        /// </summary>
+        private static void EnsureRuntimeMaterialTemplates()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Resources/Materials"))
+            {
+                if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
+                AssetDatabase.CreateFolder("Assets/Resources", "Materials");
+            }
+            EnsureMaterial("Assets/Resources/Materials/SpriteUnlitTemplate.mat", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
+        }
+
+        private static void EnsureMaterial(string path, string shaderName)
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            var shader = Shader.Find(shaderName);
+            if (shader == null)
+            {
+                Debug.LogWarning("[Prismbloom] Shader not found for material template: " + shaderName);
+                return;
+            }
+            AssetDatabase.CreateAsset(new Material(shader) { name = Path.GetFileNameWithoutExtension(path) }, path);
         }
 
         private static void EnsureScene()

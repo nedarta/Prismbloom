@@ -94,7 +94,7 @@ namespace Prismbloom.Tests
             UnityEngine.UI.Button play = null;
             foreach (var b in buttons)
             {
-                var label = b.GetComponentInChildren<UnityEngine.UI.Text>(true);
+                var label = b.GetComponentInChildren<TMPro.TMP_Text>(true);
                 if (label != null && label.text == "PLAY") play = b;
             }
             Assert.IsNotNull(play, "PLAY button not found in the main menu");

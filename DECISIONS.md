@@ -92,6 +92,44 @@ spec left room for interpretation.
 - No physical Android device or emulator was attached, so the APK was verified by a
   successful IL2CPP/ARM64 build rather than by running it on hardware.
 
+## Visual modernization (3D era)
+
+- **URP stays, and so does the 2D renderer.** A Forward `UniversalRendererData`
+  was evaluated first, but it pulls in URP's Lit mega-shader: **589,824 Android
+  shader variants** after stripping (hours of shader compilation and a much larger
+  APK) for a board with under 5k triangles. The 3D board therefore renders through
+  `Renderer2D` with `Prismbloom/SoftLit` (a small custom directional/ambient/rim
+  shader in the `Universal2D` pass) and `Prismbloom/BlobShadow` for soft contact
+  shadows. No real-time Light objects or shadow maps are used. This keeps the
+  build fast, the APK small and the look fully art-directed.
+- **The board is a square grid in 3D** viewed by an orthographic isometric camera
+  (pitch 32°, yaw 45°). The diamond silhouette is a projection of the square grid,
+  so pointer picking is a ray/plane intersection - simpler and more robust than
+  faking diamonds in 2D.
+- **Procedural meshes instead of Blender.** Blender 4.4 is installed, but the piece
+  set is primitives and extrusions; `MeshFactory` generates them in C#, keeping the
+  project free of binary assets and shared materials. Blender remains the option for
+  a hero asset if a shape needs it.
+- **`IBoardView` is the presentation boundary.** `IsoBoardView` (2D) and
+  `BoardView3D` both implement it; `GameApp` depends only on the interface, so rules,
+  saves and levels cannot be affected by future visual swaps.
+- **The UI stays uGUI**, upgraded to TextMeshPro (bundled with uGUI 2.0) with a new
+  generated 9-slice kit (`Tools/ArtGen/generate_ui3.py`), safe-area handling and
+  coroutine fades. TMP Essential Resources were unpacked directly from the uGUI
+  package `.unitypackage` (tar.gz) because importing packages in batch mode is
+  unreliable; the extracted assets are committed like any other Unity asset.
+- **No post-processing in the slice.** Glow comes from additive beam/particle
+  materials. A Bloom volume can be added later once device profiling justifies it.
+- **The 3D board is a square grid** (`cell (x,y) -> world (x,0,y)`) seen through an
+  orthographic isometric camera; pointer picking is a ray/plane intersection.
+- **Blender 4.4 is installed but not required.** Pieces are procedural meshes from
+  `MeshFactory` (bevelled slabs, prisms, crystals, tori, cones), which keeps the
+  whole visual layer in code and free of binary assets. Blender stays the option
+  for a hero asset if one is ever needed.
+- **Performance evidence is Editor-side** (frame times, triangles, materials) plus
+  an APK build, because no Android device or emulator is attached. The report in
+  `docs/performance/editor-metrics.md` states the caveats and the device checklist.
+
 ## Testing
 
 - The Unity EditMode tests use NUnit. `Tools/Tests/Prismbloom.Tests.csproj` links the

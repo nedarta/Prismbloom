@@ -18,6 +18,22 @@ namespace Prismbloom
         public Material AdditiveMaterial { get; private set; }
         public Material SpriteMaterial { get; private set; }
 
+        private Material _particleMaterial;
+
+        /// <summary>Additive material with the soft dot texture, for ParticleSystems.</summary>
+        public Material ParticleMaterial
+        {
+            get
+            {
+                if (_particleMaterial == null)
+                {
+                    _particleMaterial = new Material(AdditiveMaterial) { name = "Prismbloom Particles" };
+                    _particleMaterial.SetTexture("_MainTex", Texture("particle_dot"));
+                }
+                return _particleMaterial;
+            }
+        }
+
         public static ArtLibrary Load()
         {
             var lib = new ArtLibrary();
@@ -32,8 +48,10 @@ namespace Prismbloom
                 lib.AdditiveMaterial = new Material(Shader.Find("Sprites/Default"));
             }
 
-            var spriteShader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
-            if (spriteShader == null) spriteShader = Shader.Find("Sprites/Default");
+            var spriteTemplate = Resources.Load<Material>("Materials/SpriteUnlitTemplate");
+            var spriteShader = spriteTemplate != null
+                ? spriteTemplate.shader
+                : Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default") ?? Shader.Find("Sprites/Default");
             if (spriteShader != null) lib.SpriteMaterial = new Material(spriteShader) { name = "Prismbloom Sprite" };
 
             return lib;

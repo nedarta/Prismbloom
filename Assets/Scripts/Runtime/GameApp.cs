@@ -1,6 +1,7 @@
 using System.Collections;
 using Prismbloom.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Prismbloom
@@ -13,7 +14,8 @@ namespace Prismbloom
         private ArtLibrary _art;
         private SynthAudio _audio;
         private GameUi _ui;
-        private IsoBoardView _board;
+        private IBoardView _board;
+        private GameObject _boardObject;
         private Camera _camera;
 
         private readonly LevelData[] _levels = new LevelData[LevelCount];
@@ -53,19 +55,21 @@ namespace Prismbloom
             }
 
             _camera.orthographic = true;
-            _camera.transform.position = new Vector3(0f, 0f, -10f);
-            _camera.transform.rotation = Quaternion.identity;
+            _camera.transform.rotation = Quaternion.Euler(32f, 45f, 0f);
+            _camera.transform.position = new Vector3(0f, 0.25f, 0f) - _camera.transform.forward * 24f;
             _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = Palette.SkyTop;
+            _camera.backgroundColor = Palette.Hex("#1E1430");
             _camera.nearClipPlane = 0.1f;
             _camera.farClipPlane = 100f;
             _camera.allowHDR = false;
             _camera.allowMSAA = false;
-            _camera.gameObject.AddComponent<PixelPerfectCamera2D>();
 
             try
             {
-                _camera.GetUniversalAdditionalCameraData();
+                var data = _camera.GetUniversalAdditionalCameraData();
+                data.antialiasing = AntialiasingMode.None;
+                data.renderPostProcessing = false;
+                data.renderShadows = true;
             }
             catch
             {
@@ -75,8 +79,24 @@ namespace Prismbloom
             if (Object.FindFirstObjectByType<AudioListener>() == null)
                 _camera.gameObject.AddComponent<AudioListener>();
 
+            SetupLighting();
+
             var sky = new GameObject("Sky").AddComponent<SkyView>();
-            sky.Init(_camera, _art.Get("sky"));
+            sky.Init(_camera, _art.Get("sky"), _art.SpriteMaterial);
+        }
+
+        /// <summary>
+        /// Directional "lighting" is computed by Prismbloom/SoftLit from these globals;
+        /// no real-time Light objects or shadow maps are used on mobile.
+        /// </summary>
+        public static void SetupLighting()
+        {
+            var keyDir = new Vector3(0.42f, -0.82f, 0.48f).normalized; // direction the light travels
+            Shader.SetGlobalVector("_PBKeyDir", keyDir);
+            Shader.SetGlobalVector("_PBKeyColor", Palette.Hex("#FFE9CF"));
+            Shader.SetGlobalVector("_PBAmbientSky", Palette.Hex("#CFC3E8"));
+            Shader.SetGlobalVector("_PBAmbientGround", Palette.Hex("#5A4270"));
+            Shader.SetGlobalVector("_PBRimColor", new Color(1f, 0.85f, 0.95f, 0.35f));
         }
 
         private void HookUi()
@@ -157,8 +177,9 @@ namespace Prismbloom
             var level = _levels[_levelIndex];
             if (level == null) return;
 
-            var go = new GameObject("Board");
-            _board = go.AddComponent<IsoBoardView>();
+            _boardObject = new GameObject("Board");
+            var view = _boardObject.AddComponent<BoardView3D>();
+            _board = view;
             _board.TileTapped += OnTileTapped;
             _board.Solved += OnSolved;
             _board.Build(level.Clone(), _art, _camera);
@@ -215,8 +236,9 @@ namespace Prismbloom
 
         private void DestroyBoard()
         {
-            if (_board == null) return;
-            Destroy(_board.gameObject);
+            if (_boardObject == null) return;
+            Destroy(_boardObject);
+            _boardObject = null;
             _board = null;
         }
 
