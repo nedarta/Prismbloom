@@ -3,34 +3,33 @@ using UnityEngine;
 namespace Prismbloom
 {
     /// <summary>
-    /// Stretches the generated sky sprite to fill the view and keeps it facing the
-    /// camera. Works for the 2D camera (identity rotation) and the 3D isometric rig.
+    /// Full-screen gradient sky drawn in clip space, so it always covers the viewport
+    /// regardless of camera orientation or aspect ratio. Replaces the stretched sprite.
     /// </summary>
     public sealed class SkyView : MonoBehaviour
     {
-        private Camera _camera;
-        private SpriteRenderer _renderer;
-        private Vector2 _baseSize;
-
-        public void Init(Camera camera, Sprite sprite, Material material = null)
+        public void Init(Material material)
         {
-            _camera = camera;
-            _renderer = gameObject.AddComponent<SpriteRenderer>();
-            _renderer.sprite = sprite;
-            if (material != null) _renderer.sharedMaterial = material;
-            _renderer.sortingOrder = -1000;
-            _baseSize = sprite.bounds.size;
+            var go = gameObject;
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = SkyQuad();
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
         }
 
-        private void LateUpdate()
+        private static Mesh SkyQuad()
         {
-            if (_camera == null || _renderer == null || _baseSize.x <= 0f) return;
-            var height = _camera.orthographicSize * 2f;
-            var width = height * _camera.aspect;
-            transform.SetPositionAndRotation(
-                _camera.transform.position + _camera.transform.forward * 30f,
-                _camera.transform.rotation);
-            transform.localScale = new Vector3(width / _baseSize.x, height / _baseSize.y, 1f);
+            var mesh = new Mesh { name = "Sky Quad" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-1f, -1f, 0f), new Vector3(1f, -1f, 0f),
+                new Vector3(1f, 1f, 0f), new Vector3(-1f, 1f, 0f)
+            };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateBounds();
+            return mesh;
         }
     }
 }

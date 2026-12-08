@@ -353,52 +353,46 @@ def make_star(size=16, filled=True):
 
 
 # ---------------------------------------------------------------- sky
-def make_sky(w=64, h=256):
-    img = Image.new("RGBA", (w, h), DEEP)
-    bands = [
-        (8, 22, 48),
-        (16, 14, 52),
-        (30, 20, 74),
-        (48, 24, 96),
-        (68, 28, 104),
-        (86, 34, 96),
-        (104, 38, 92),
+def make_sky(w=512, h=1024):
+    """Smooth dusk gradient for the 3D era, with tiny stars and a horizon haze.
+
+    Rendered at high resolution because it is stretched across a portrait screen;
+    the old 64px posterized version read as scanlines once magnified.
+    """
+    stops = [
+        (0.00, (16, 10, 34)),
+        (0.28, (36, 24, 64)),
+        (0.52, (70, 44, 96)),
+        (0.72, (112, 66, 114)),
+        (0.88, (150, 90, 116)),
+        (1.00, (184, 116, 118)),
     ]
-    stops = [0, 40, 80, 120, 160, 200, 240, 256]
+    column = Image.new("RGBA", (1, h))
     for y in range(h):
+        t = y / (h - 1)
         seg = 0
-        while seg < len(stops) - 2 and y >= stops[seg + 1]:
+        while seg < len(stops) - 2 and t > stops[seg + 1][0]:
             seg += 1
-        c0 = bands[seg]
-        c1 = bands[min(seg + 1, len(bands) - 1)]
-        t = (y - stops[seg]) / max(1, stops[seg + 1] - stops[seg])
-        col = tuple(int(c0[i] + (c1[i] - c0[i]) * t) for i in range(3))
-        # 2-step dithering between bands keeps the pixel feel
-        for x in range(w):
-            if checker(x, y) and t > 0.5:
-                col2 = tuple(int(c0[i] + (c1[i] - c0[i]) * min(1, t + 0.25)) for i in range(3))
-                img.putpixel((x, y), col2 + (255,))
-            else:
-                img.putpixel((x, y), col + (255,))
-    # horizon glow
-    for y in range(h):
-        if y < 150:
-            continue
-        a = int(70 * (1 - abs(y - 205) / 60))
-        if a <= 0:
-            continue
-        for x in range(w):
-            if checker(x, y):
-                r, g, b, _ = img.getpixel((x, y))
-                img.putpixel((x, y), (min(255, r + a // 2), min(255, g + a // 4), min(255, b + a // 3), 255))
-    rng = random.Random(7)
-    for _ in range(70):
+        t0, c0 = stops[seg]
+        t1, c1 = stops[seg + 1]
+        k = (t - t0) / max(1e-6, t1 - t0)
+        col = tuple(int(c0[i] + (c1[i] - c0[i]) * k) for i in range(3)) + (255,)
+        column.putpixel((0, y), col)
+    img = column.resize((w, h), Image.BILINEAR)
+
+    rng = random.Random(11)
+    for _ in range(260):
         x = rng.randrange(w)
-        y = rng.randrange(0, 170)
-        a = rng.choice([90, 140, 200, 255])
-        img.putpixel((x, y), (230, 220, 255, a))
-        if rng.random() < 0.25:
-            img.putpixel((x + 1, y), (180, 170, 220, a // 2))
+        y = rng.randrange(0, int(h * 0.72))
+        a = rng.choice([40, 70, 110, 160])
+        img.putpixel((x, y), (235, 228, 255, a))
+        if rng.random() < 0.12:
+            img.putpixel((min(w - 1, x + 1), y), (210, 200, 245, a // 2))
+
+    haze = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(haze)
+    gd.ellipse([-w * 0.6, h * 0.62, w * 1.6, h * 1.5], fill=(255, 180, 170, 26))
+    img.alpha_composite(haze)
     return img
 
 

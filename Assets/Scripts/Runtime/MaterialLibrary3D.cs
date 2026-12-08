@@ -16,8 +16,8 @@ namespace Prismbloom
         private readonly Shader _additive;
         private readonly Dictionary<string, Material> _cache = new Dictionary<string, Material>();
 
-        public static readonly Color FloorA = Palette.Hex("#F2E9DC");
-        public static readonly Color FloorB = Palette.Hex("#E7D8CF");
+        public static readonly Color FloorA = Palette.Hex("#FFF4E6");
+        public static readonly Color FloorB = Palette.Hex("#EDE0D2");
         public static readonly Color MirrorBase = Palette.Hex("#9DB4F2");
         public static readonly Color MirrorFace = Palette.Hex("#EAF6FF");
         public static readonly Color PrismGlass = Palette.Hex("#8FD9C4");

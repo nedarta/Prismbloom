@@ -97,8 +97,10 @@ namespace Prismbloom
             Sprite sprite;
             if (_sliced.TryGetValue(name, out sprite)) return sprite;
             var tex = Texture(name);
+            // The border must cover the rounded corners of the kit (radius ~26px),
+            // otherwise 9-slicing stretches part of the curve into a lozenge.
             sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f),
-                PixelsPerUnit, 0, SpriteMeshType.FullRect, new Vector4(8, 8, 8, 8));
+                PixelsPerUnit, 0, SpriteMeshType.FullRect, new Vector4(44, 44, 44, 44));
             sprite.name = name + "_9slice";
             _sliced[name] = sprite;
             return sprite;

@@ -17,6 +17,17 @@ namespace Prismbloom.EditorTools
             ConfigureAndroidTools();
             ProjectSetup.Setup();
 
+            // Optional emulator build: x86_64 is added to the ARM64 release only when
+            // PRISMBLOOM_EMULATOR=1, so the shipping APK stays ARM64-only.
+            var emulator = Environment.GetEnvironmentVariable("PRISMBLOOM_EMULATOR");
+            if (emulator == "1" || emulator == "x86")
+            {
+                PlayerSettings.Android.targetArchitectures = emulator == "x86"
+                    ? AndroidArchitecture.X86_64
+                    : AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
+                Debug.Log("[Prismbloom] Emulator build: " + PlayerSettings.Android.targetArchitectures);
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
             var options = new BuildPlayerOptions
             {

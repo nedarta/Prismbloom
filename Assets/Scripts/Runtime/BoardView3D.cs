@@ -285,8 +285,8 @@ namespace Prismbloom
             var center = new Vector3(0f, 0.25f, 0f);
             _camera.transform.position = center - _camera.transform.forward * 24f;
 
-            var hx = _level.Width * 0.5f + 0.6f;
-            var hz = _level.Height * 0.5f + 0.6f;
+            var hx = _level.Width * 0.5f + 0.25f;
+            var hz = _level.Height * 0.5f + 0.25f;
             float maxX = 0f, maxY = 0f;
             for (var xi = -1; xi <= 1; xi += 2)
             for (var zi = -1; zi <= 1; zi += 2)
@@ -297,7 +297,7 @@ namespace Prismbloom
                 maxY = Mathf.Max(maxY, Mathf.Abs(local.y));
             }
             var aspect = Mathf.Max(0.3f, _camera.aspect);
-            _camera.orthographicSize = Mathf.Max(maxY, maxX / aspect) * 1.08f;
+            _camera.orthographicSize = Mathf.Max(maxY, maxX / aspect) * 0.96f;
         }
 
         // ------------------------------------------------------------ beams and buds

@@ -58,7 +58,7 @@ namespace Prismbloom
             _camera.transform.rotation = Quaternion.Euler(32f, 45f, 0f);
             _camera.transform.position = new Vector3(0f, 0.25f, 0f) - _camera.transform.forward * 24f;
             _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = Palette.Hex("#1E1430");
+            _camera.backgroundColor = Palette.Hex("#2A1B3D");
             _camera.nearClipPlane = 0.1f;
             _camera.farClipPlane = 100f;
             _camera.allowHDR = false;
@@ -81,8 +81,13 @@ namespace Prismbloom
 
             SetupLighting();
 
+            var skyMaterial = new Material(Resources.Load<Shader>("Shaders/GradientSky")) { name = "Gradient Sky" };
+            skyMaterial.SetColor("_TopColor", Palette.Hex("#15102B"));
+            skyMaterial.SetColor("_MidColor", Palette.Hex("#3E2859"));
+            skyMaterial.SetColor("_BottomColor", Palette.Hex("#A9666E"));
+            skyMaterial.SetFloat("_Stars", 0.55f);
             var sky = new GameObject("Sky").AddComponent<SkyView>();
-            sky.Init(_camera, _art.Get("sky"), _art.SpriteMaterial);
+            sky.Init(skyMaterial);
         }
 
         /// <summary>
@@ -93,10 +98,11 @@ namespace Prismbloom
         {
             var keyDir = new Vector3(0.42f, -0.82f, 0.48f).normalized; // direction the light travels
             Shader.SetGlobalVector("_PBKeyDir", keyDir);
-            Shader.SetGlobalVector("_PBKeyColor", Palette.Hex("#FFE9CF"));
-            Shader.SetGlobalVector("_PBAmbientSky", Palette.Hex("#CFC3E8"));
-            Shader.SetGlobalVector("_PBAmbientGround", Palette.Hex("#5A4270"));
-            Shader.SetGlobalVector("_PBRimColor", new Color(1f, 0.85f, 0.95f, 0.35f));
+            // Deliberately mid-tones: full-strength values blew the pastel board out to white.
+            Shader.SetGlobalVector("_PBKeyColor", new Color(1f, 0.92f, 0.82f) * 0.78f);
+            Shader.SetGlobalVector("_PBAmbientSky", new Color(0.72f, 0.66f, 0.86f) * 0.6f);
+            Shader.SetGlobalVector("_PBAmbientGround", new Color(0.28f, 0.19f, 0.36f) * 0.6f);
+            Shader.SetGlobalVector("_PBRimColor", new Color(1f, 0.85f, 0.95f, 0.28f));
         }
 
         private void HookUi()

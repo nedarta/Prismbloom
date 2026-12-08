@@ -36,7 +36,12 @@ namespace Prismbloom.Tests
             GameApp.SetupLighting();
             var skyGo = new GameObject("Sky");
             var sky = skyGo.AddComponent<SkyView>();
-            sky.Init(camera, art.Get("sky"));
+            var skyMat = new Material(Resources.Load<Shader>("Shaders/GradientSky")) { name = "Gradient Sky" };
+            skyMat.SetColor("_TopColor", Palette.Hex("#15102B"));
+            skyMat.SetColor("_MidColor", Palette.Hex("#3E2859"));
+            skyMat.SetColor("_BottomColor", Palette.Hex("#A9666E"));
+            skyMat.SetFloat("_Stars", 0.55f);
+            sky.Init(skyMat);
 
             var level = LevelJson.Parse(Resources.Load<TextAsset>("Levels/level_06").text, 6);
             var solution = LevelSearch.Solve(level);

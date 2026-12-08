@@ -38,26 +38,22 @@ def down(img, w, h):
     return img.resize((w, h), Image.LANCZOS)
 
 
-def panel(w=96, h=96, radius=26, fill=PLUM, border=BORDER, border_px=2, top_highlight=True):
+def panel(w=128, h=128, radius=42, fill=PLUM, border=BORDER, border_px=2, top_highlight=True):
     img = canvas(w, h)
     d = ImageDraw.Draw(img)
     r = radius * SS
     d.rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], radius=r, fill=fill, outline=border, width=border_px * SS)
-    if top_highlight:
-        d.rounded_rectangle([border_px * SS, border_px * SS, w * SS - border_px * SS - 1, h * SS // 2],
-                            radius=r - border_px * SS, outline=(255, 255, 255, 34), width=SS)
+    # ImageDraw writes raw RGBA; drawing a translucent highlight here would replace
+    # pixels with an opaque colour, so keep the panel flat and let 9-slicing work.
     return down(img, w, h)
 
 
 def button(fill, border, pressed=False):
-    w = h = 96
+    w = h = 128
     img = canvas(w, h)
     d = ImageDraw.Draw(img)
-    r = 24 * SS
+    r = 34 * SS
     d.rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], radius=r, fill=fill, outline=border, width=2 * SS)
-    # soft top sheen
-    sheen = (255, 255, 255, 26 if not pressed else 10)
-    d.rounded_rectangle([3 * SS, 3 * SS, w * SS - 3 * SS, h * SS // 2], radius=r - 3 * SS, fill=sheen)
     return down(img, w, h)
 
 
@@ -141,15 +137,15 @@ def main():
     os.makedirs(args.out, exist_ok=True)
 
     sprites = {
-        "ui3_panel": panel(96, 96, 26, PLUM, BORDER),
-        "ui3_panel_soft": panel(96, 96, 26, (42, 27, 61, 190), BORDER_SOFT),
-        "ui3_panel_deep": panel(96, 96, 26, PLUM_DEEP, BORDER_SOFT),
-        "ui3_card": panel(96, 96, 22, PLUM_LIGHT, BORDER),
-        "ui3_card_dim": panel(96, 96, 22, (38, 25, 54, 220), BORDER_SOFT),
+        "ui3_panel": panel(),
+        "ui3_panel_soft": panel(fill=(42, 27, 61, 190), border=BORDER_SOFT),
+        "ui3_panel_deep": panel(fill=PLUM_DEEP, border=BORDER_SOFT),
+        "ui3_card": panel(fill=PLUM_LIGHT, border=BORDER),
+        "ui3_card_dim": panel(fill=(38, 25, 54, 220), border=BORDER_SOFT),
         "ui3_button": button(CORAL, (255, 190, 180, 255)),
         "ui3_button_down": button(CORAL_DARK, (220, 150, 150, 255), True),
         "ui3_button_mint": button(MINT, (210, 255, 240, 255)),
-        "ui3_button_ghost": panel(96, 96, 24, (0, 0, 0, 0), BORDER_SOFT, 2, False),
+        "ui3_button_ghost": panel(fill=(0, 0, 0, 0), border=BORDER_SOFT, top_highlight=False),
         "ui3_star_full": star(32, True),
         "ui3_star_empty": star(32, False),
         "ui3_icon_pause": icon("pause"),

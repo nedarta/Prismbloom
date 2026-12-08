@@ -16,7 +16,8 @@ namespace Prismbloom.EditorTools
 
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
-            importer.filterMode = FilterMode.Point;
+            // The sky is a smooth full-screen gradient, not pixel art.
+            importer.filterMode = path.EndsWith("/sky.png") ? FilterMode.Bilinear : FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.wrapMode = TextureWrapMode.Clamp;

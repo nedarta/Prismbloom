@@ -60,6 +60,23 @@ board appear; they also verify the PLAY button is the topmost raycast target, th
 bootstrap is idempotent, that every level builds, and they render a 1080x1920 capture
 of the solved level 6 board (`docs/screenshots/3d-slice-level6.png`).
 
+## Device review pass
+
+An Android 35 x86_64 Pixel emulator (1080x2400) was booted and the game installed.
+The first on-device screenshots found three issues that the RenderTexture capture had
+hidden:
+
+1. The sky gradient was upside down on device (RenderTexture reads are vertically
+   flipped); fixed in `GradientSky.shader`.
+2. The floor tiles were chamfered octagons, leaving dark diamond gaps between cells;
+   replaced with true rectangular `Box` meshes.
+3. The UI kit's "sheen" was drawn with `ImageDraw` on an RGBA canvas, which replaces
+   pixels instead of blending - buttons rendered half white/half coral. Sheen removed.
+
+Device captures after the fixes: `docs/screenshots/android-menu-final.png` and
+`docs/screenshots/android-gameplay.png`. A final pass will replace these with captures
+from the corrected APK.
+
 ## Performance (Editor)
 
 See `docs/performance/editor-metrics.md`. Level 10 (largest board):

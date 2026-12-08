@@ -19,6 +19,21 @@ namespace Prismbloom
             return b.ToMesh("Slab");
         }
 
+        /// <summary>True rectangular box. Slab is chamfered, which leaves gaps between adjacent floor tiles.</summary>
+        public static Mesh Box(float width, float depth, float height)
+        {
+            var b = new Builder();
+            var hw = width * 0.5f;
+            var hd = depth * 0.5f;
+            var outline = new List<Vector2>
+            {
+                new Vector2(hw, hd), new Vector2(hw, -hd),
+                new Vector2(-hw, -hd), new Vector2(-hw, hd)
+            };
+            Extrude(b, outline, height, 0f);
+            return b.ToMesh("Box");
+        }
+
         public static Mesh Cylinder(float radius, float height, int segments = 12)
         {
             var b = new Builder();
