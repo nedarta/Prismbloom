@@ -73,9 +73,16 @@ hidden:
 3. The UI kit's "sheen" was drawn with `ImageDraw` on an RGBA canvas, which replaces
    pixels instead of blending - buttons rendered half white/half coral. Sheen removed.
 
-Device captures after the fixes: `docs/screenshots/android-menu-final.png` and
-`docs/screenshots/android-gameplay.png`. A final pass will replace these with captures
-from the corrected APK.
+Device captures after the fixes: `docs/screenshots/android-menu-final.png` (clean
+solid PLAY pill, crisp TMP type, smooth starry dusk gradient) and
+`docs/screenshots/android-gameplay.png` (ivory checkerboard, pastel pieces, visible
+beam ribbons). The first capture was made on the pre-fix build to diagnose the sky
+and button issues; the final captures show the corrected UI.
+
+The emulator is **x86_64 with SwiftShader software graphics**, so it verifies layout,
+colours, input wiring and rendering correctness - not real GPU performance. The
+shipping APK remains ARM64-only; an optional `PRISMBLOOM_EMULATOR=x86` build was used
+for verification and is not part of the release.
 
 ## Performance (Editor)
 
